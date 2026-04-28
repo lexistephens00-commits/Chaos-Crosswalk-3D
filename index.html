@@ -1,0 +1,1490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chaos Crosswalk 3D</title>
+    <script src="https://cdn.babylonjs.com/babylon.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            width: 100%;
+            height: 100vh;
+            overflow: hidden;
+            font-family: 'Arial', sans-serif;
+            background: #000;
+        }
+
+        #renderCanvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+            touch-action: none;
+        }
+
+        #ui {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        #score {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 56px;
+            font-weight: bold;
+            color: #fff;
+            text-shadow: 3px 3px 6px rgba(0,0,0,0.8);
+            pointer-events: none;
+            letter-spacing: 2px;
+        }
+
+        #bestScore {
+            position: absolute;
+            top: 85px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 20px;
+            font-weight: bold;
+            color: #ffdd00;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+            pointer-events: none;
+        }
+
+        #startMessage {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            color: #fff;
+            font-size: 28px;
+            text-shadow: 3px 3px 6px rgba(0,0,0,0.9);
+            pointer-events: none;
+            display: none;
+        }
+
+        #startMessage h2 {
+            font-size: 48px;
+            margin-bottom: 15px;
+            color: #ffdd00;
+        }
+
+        #gameOver {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            display: none;
+            pointer-events: all;
+        }
+
+        #gameOver h1 {
+            font-size: 72px;
+            color: #ff3366;
+            text-shadow: 4px 4px 8px rgba(0,0,0,0.9);
+            margin-bottom: 20px;
+        }
+
+        #gameOver p {
+            font-size: 32px;
+            color: #fff;
+            margin-bottom: 30px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+        }
+
+        #restartBtn {
+            padding: 20px 50px;
+            font-size: 28px;
+            font-weight: bold;
+            background: #ff3366;
+            color: #fff;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            box-shadow: 0 6px 12px rgba(0,0,0,0.5);
+            transition: all 0.2s;
+        }
+
+        #restartBtn:hover {
+            background: #ff5588;
+            transform: scale(1.05);
+        }
+
+        #restartBtn:active {
+            transform: scale(0.95);
+        }
+
+        #instructions {
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 20px;
+            color: rgba(255,255,255,0.7);
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+            pointer-events: none;
+        }
+
+        #comboCounter {
+            position: absolute;
+            top: 130px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 32px;
+            font-weight: bold;
+            color: #ff9900;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+            pointer-events: none;
+            display: none;
+        }
+
+        #milestoneText {
+            position: absolute;
+            top: 40%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 64px;
+            font-weight: bold;
+            color: #ffdd00;
+            text-shadow: 4px 4px 8px rgba(0,0,0,0.9);
+            pointer-events: none;
+            display: none;
+            animation: pulse 0.5s ease-in-out;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: translate(-50%, -50%) scale(1); }
+            50% { transform: translate(-50%, -50%) scale(1.2); }
+        }
+
+        .floatingText {
+            position: absolute;
+            font-size: 28px;
+            font-weight: bold;
+            color: #ffdd00;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.9);
+            pointer-events: none;
+            animation: floatUp 1s ease-out forwards;
+        }
+
+        @keyframes floatUp {
+            0% { opacity: 1; transform: translateY(0); }
+            100% { opacity: 0; transform: translateY(-50px); }
+        }
+
+        #screenFlash {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: white;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.1s;
+        }
+
+        #pauseMenu {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.9);
+            padding: 40px;
+            border-radius: 15px;
+            text-align: center;
+            display: none;
+            pointer-events: all;
+        }
+
+        #pauseMenu h2 {
+            color: #ffdd00;
+            font-size: 48px;
+            margin-bottom: 20px;
+        }
+
+        #pauseMenu p {
+            color: #fff;
+            font-size: 24px;
+        }
+
+        #mobileControls {
+            position: absolute;
+            bottom: 20px;
+            width: 100%;
+            display: none;
+            pointer-events: all;
+        }
+
+        .controlBtn {
+            position: absolute;
+            width: 70px;
+            height: 70px;
+            background: rgba(255,255,255,0.3);
+            border: 3px solid rgba(255,255,255,0.6);
+            border-radius: 50%;
+            font-size: 24px;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            user-select: none;
+            touch-action: none;
+        }
+
+        #jumpBtn {
+            right: 30px;
+            bottom: 80px;
+            width: 80px;
+            height: 80px;
+            background: rgba(255,100,100,0.4);
+        }
+
+        #leftBtn { left: 30px; bottom: 20px; }
+        #rightBtn { left: 120px; bottom: 20px; }
+        #upBtn { left: 75px; bottom: 100px; }
+
+        @media (max-width: 768px) {
+            #mobileControls { display: block; }
+            #instructions { bottom: 180px; }
+        }
+    </style>
+</head>
+<body>
+    <canvas id="renderCanvas"></canvas>
+    
+    <div id="ui">
+        <div id="score">0</div>
+        <div id="bestScore">Best: 0</div>
+        <div id="comboCounter"></div>
+        <div id="milestoneText"></div>
+        <div id="screenFlash"></div>
+        <div id="startMessage">
+            <h2>CHAOS CROSSWALK 3D</h2>
+            <p>Dodge traffic. Survive as long as possible.</p>
+        </div>
+        <div id="gameOver">
+            <h1>GAME OVER!</h1>
+            <p>Score: <span id="finalScore">0</span></p>
+            <p style="font-size: 20px; margin-top: -20px;">Best: <span id="bestScoreGameOver">0</span></p>
+            <button id="restartBtn">RESTART (or press SPACE)</button>
+        </div>
+        <div id="pauseMenu">
+            <h2>PAUSED</h2>
+            <p>Press ESC to resume</p>
+        </div>
+        <div id="instructions">WASD/Arrows to Move • Space to Jump • ESC to Pause</div>
+        <div id="mobileControls">
+            <div class="controlBtn" id="leftBtn">◄</div>
+            <div class="controlBtn" id="rightBtn">►</div>
+            <div class="controlBtn" id="upBtn">▲</div>
+            <div class="controlBtn" id="jumpBtn">JUMP</div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('renderCanvas');
+        const engine = new BABYLON.Engine(canvas, true);
+
+        let scene, camera, player;
+        let vehicles = [];
+        let lanes = [];
+        let roadChunks = [];
+        let decorativeObjects = []; // Trees, signs, buildings
+        let collectibles = []; // Coins/stars
+        let particleEmitters = []; // For visual effects
+        let gameState = 'playing';
+        let score = 0;
+        let bestScore = 0;
+        let difficulty = 1;
+        let spawnTimers = [];
+
+        const LANE_WIDTH = 4;
+        const NUM_LANES = 5;
+        const PLAYER_SPEED = 8;
+        const STRAFE_SPEED = 10;
+        const SPAWN_INTERVAL_BASE = 2;
+        const VEHICLE_SPEED_BASE = 8;
+        const JUMP_FORCE = 12;
+        const GRAVITY = 30;
+
+        let playerVelocityY = 0;
+        let isGrounded = true;
+        let cameraShake = 0;
+        let coinCombo = 0;
+        let lastCoinTime = 0;
+        let milestoneText = null;
+        let milestoneTimer = 0;
+        let deathSlowMo = false;
+        let timeScale = 1.0;
+        let clouds = [];
+        let animatedDecorations = [];
+        let particleSystems = [];
+        let audioContext = null;
+        let roadChunkCounter = 0;
+        let isPaused = false;
+        let playerTrail = null;
+        let floatingTexts = [];
+        let displayedScore = 0;
+        let isNewBest = false;
+        let safeZoneMarkers = [];
+
+        // Load best score from localStorage
+        function loadBestScore() {
+            const saved = localStorage.getItem('chaosCrosswalkBestScore');
+            bestScore = saved ? parseInt(saved) : 0;
+            document.getElementById('bestScore').textContent = 'Best: ' + bestScore;
+        }
+
+        // Save best score to localStorage
+        function saveBestScore() {
+            if (score > bestScore) {
+                isNewBest = true;
+                bestScore = score;
+                localStorage.setItem('chaosCrosswalkBestScore', bestScore);
+                document.getElementById('bestScore').textContent = 'Best: ' + bestScore;
+                showMilestone('NEW BEST!');
+                screenFlash();
+            }
+        }
+
+        loadBestScore();
+
+        // Initialize Web Audio API for sound effects
+        function initAudio() {
+            try {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            } catch (e) {
+                console.log('Web Audio API not supported');
+            }
+        }
+
+        // Play simple sound effects
+        function playSound(type) {
+            if (!audioContext) return;
+            
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            if (type === 'coin') {
+                oscillator.frequency.value = 800;
+                gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.1);
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + 0.1);
+            } else if (type === 'crash') {
+                oscillator.type = 'sawtooth';
+                oscillator.frequency.value = 100;
+                gainNode.gain.setValueAtTime(0.5, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + 0.3);
+            } else if (type === 'milestone') {
+                oscillator.frequency.value = 600;
+                gainNode.gain.setValueAtTime(0.2, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.2);
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + 0.2);
+            }
+        }
+
+        // Show milestone text
+        function showMilestone(text) {
+            const milestoneEl = document.getElementById('milestoneText');
+            milestoneEl.textContent = text;
+            milestoneEl.style.display = 'block';
+            milestoneTimer = 2.0;
+            playSound('milestone');
+        }
+
+        // Update milestone text display
+        function updateMilestone() {
+            if (milestoneTimer > 0) {
+                milestoneTimer -= engine.getDeltaTime() / 1000;
+                if (milestoneTimer <= 0) {
+                    document.getElementById('milestoneText').style.display = 'none';
+                }
+            }
+        }
+
+        // Screen flash effect
+        function screenFlash() {
+            const flash = document.getElementById('screenFlash');
+            flash.style.opacity = '0.6';
+            setTimeout(() => { flash.style.opacity = '0'; }, 100);
+        }
+
+        // Create floating score text
+        function createFloatingText(text, x, y) {
+            const floatText = document.createElement('div');
+            floatText.className = 'floatingText';
+            floatText.textContent = text;
+            floatText.style.left = x + 'px';
+            floatText.style.top = y + 'px';
+            document.body.appendChild(floatText);
+            
+            setTimeout(() => {
+                floatText.remove();
+            }, 1000);
+        }
+
+        // Pause/Resume game
+        function togglePause() {
+            if (gameState !== 'playing') return;
+            
+            isPaused = !isPaused;
+            document.getElementById('pauseMenu').style.display = isPaused ? 'block' : 'none';
+        }
+
+        // Create player trail effect
+        function createPlayerTrail() {
+            if (!playerTrail) {
+                playerTrail = BABYLON.MeshBuilder.CreateBox('trail', {
+                    width: 0.3,
+                    height: 0.3,
+                    depth: 2
+                }, scene);
+                const trailMat = new BABYLON.StandardMaterial('trailMat', scene);
+                trailMat.emissiveColor = new BABYLON.Color3(0.3, 0.7, 1);
+                trailMat.alpha = 0.4;
+                playerTrail.material = trailMat;
+            }
+            
+            if (difficulty > 1.5) {
+                playerTrail.position = player.position.clone();
+                playerTrail.position.y = 0.5;
+                playerTrail.isVisible = true;
+            } else {
+                playerTrail.isVisible = false;
+            }
+        }
+
+        const keys = {
+            forward: false,
+            backward: false,
+            left: false,
+            right: false,
+            jump: false
+        };
+
+        function createScene() {
+            scene = new BABYLON.Scene(engine);
+            scene.clearColor = new BABYLON.Color3(0.5, 0.7, 0.95);
+
+            // Add fog for depth
+            scene.fogMode = BABYLON.Scene.FOGMODE_EXP;
+            scene.fogDensity = 0.015;
+            scene.fogColor = new BABYLON.Color3(0.5, 0.7, 0.95);
+
+            const light = new BABYLON.HemisphericLight('light', new BABYLON.Vector3(0, 1, 0), scene);
+            light.intensity = 1.0;
+            light.groundColor = new BABYLON.Color3(0.3, 0.5, 0.3);
+
+            const dirLight = new BABYLON.DirectionalLight('dirLight', new BABYLON.Vector3(-1, -2, -1), scene);
+            dirLight.intensity = 0.6;
+
+            initAudio();
+            createPlayer();
+            createCamera();
+            createBackground();
+            createRoad();
+            setupLanes();
+            setupInput();
+
+            scene.registerBeforeRender(() => {
+                if (gameState === 'playing' && !isPaused) {
+                    updatePlayer();
+                    updateVehicles();
+                    updateCollectibles();
+                    updateAnimatedDecorations();
+                    updateRoad();
+                    checkCollisions();
+                    checkCollectiblePickup();
+                    updateScore();
+                    updateDifficulty();
+                    updateDayNightCycle();
+                    checkMilestones();
+                    updateComboTimer();
+                    spawnVehicles();
+                    spawnCollectibles();
+                    createPlayerTrail();
+                    updateSmoothScore();
+                }
+                updateCameraShake();
+                updateMilestone();
+            });
+
+            return scene;
+        }
+
+        function createPlayer() {
+            player = BABYLON.MeshBuilder.CreateCapsule('player', {
+                radius: 0.5,
+                height: 2
+            }, scene);
+            player.position = new BABYLON.Vector3(0, 1, 0);
+
+            const playerMat = new BABYLON.StandardMaterial('playerMat', scene);
+            playerMat.diffuseColor = new BABYLON.Color3(1, 0.3, 0.5);
+            playerMat.emissiveColor = new BABYLON.Color3(0.3, 0.1, 0.2);
+            player.material = playerMat;
+        }
+
+        function createCamera() {
+            camera = new BABYLON.FollowCamera('camera', new BABYLON.Vector3(0, 8, -12), scene);
+            camera.radius = 15;
+            camera.heightOffset = 6;
+            camera.rotationOffset = 180;
+            camera.cameraAcceleration = 0.05;
+            camera.maxCameraSpeed = 20;
+            camera.lockedTarget = player;
+            camera.attachControl(canvas, true);
+        }
+
+        function createBackground() {
+            // Large ground plane for far background
+            const farGround = BABYLON.MeshBuilder.CreateGround('farGround', {
+                width: 300,
+                height: 500
+            }, scene);
+            farGround.position = new BABYLON.Vector3(0, -0.1, 100);
+            const farGroundMat = new BABYLON.StandardMaterial('farGroundMat', scene);
+            farGroundMat.diffuseColor = new BABYLON.Color3(0.3, 0.7, 0.3);
+            farGround.material = farGroundMat;
+
+            // Add distant trees/buildings on horizon
+            for (let i = 0; i < 30; i++) {
+                const x = -100 + Math.random() * 200;
+                const z = 150 + Math.random() * 200;
+                
+                if (Math.random() > 0.5) {
+                    // Distant tree
+                    const tree = BABYLON.MeshBuilder.CreateCylinder('distantTree', {
+                        height: 8 + Math.random() * 6,
+                        diameter: 3
+                    }, scene);
+                    tree.position = new BABYLON.Vector3(x, tree.scaling.y * 4, z);
+                    const treeMat = new BABYLON.StandardMaterial('distantTreeMat', scene);
+                    treeMat.diffuseColor = new BABYLON.Color3(0.1, 0.4, 0.1);
+                    tree.material = treeMat;
+                } else {
+                    // Distant building
+                    const building = BABYLON.MeshBuilder.CreateBox('distantBuilding', {
+                        width: 5 + Math.random() * 5,
+                        height: 10 + Math.random() * 15,
+                        depth: 5 + Math.random() * 5
+                    }, scene);
+                    building.position = new BABYLON.Vector3(x, building.scaling.y * 5, z);
+                    const buildingMat = new BABYLON.StandardMaterial('distantBuildingMat', scene);
+                    buildingMat.diffuseColor = new BABYLON.Color3(0.5 + Math.random() * 0.2, 0.5 + Math.random() * 0.2, 0.5 + Math.random() * 0.2);
+                    building.material = buildingMat;
+                }
+            }
+
+            // Add some clouds (floating boxes) - store for animation
+            for (let i = 0; i < 10; i++) {
+                const cloud = BABYLON.MeshBuilder.CreateBox('cloud', {
+                    width: 8 + Math.random() * 6,
+                    height: 2,
+                    depth: 4 + Math.random() * 4
+                }, scene);
+                cloud.position = new BABYLON.Vector3(
+                    -80 + Math.random() * 160,
+                    20 + Math.random() * 15,
+                    50 + Math.random() * 150
+                );
+                const cloudMat = new BABYLON.StandardMaterial('cloudMat', scene);
+                cloudMat.diffuseColor = new BABYLON.Color3(0.95, 0.95, 0.98);
+                cloudMat.alpha = 0.8;
+                cloud.material = cloudMat;
+                
+                clouds.push({
+                    mesh: cloud,
+                    speed: 0.5 + Math.random() * 1.5,
+                    initialX: cloud.position.x
+                });
+            }
+        }
+
+        function createRoad() {
+            for (let i = -2; i < 10; i++) {
+                createRoadChunk(i * 20);
+            }
+        }
+
+        function createRoadChunk(zPos) {
+            roadChunkCounter++;
+            const isSafeZone = roadChunkCounter % 6 === 0; // Every 6th chunk is safe
+            
+            const chunk = BABYLON.MeshBuilder.CreateGround('road', {
+                width: NUM_LANES * LANE_WIDTH,
+                height: 20
+            }, scene);
+            chunk.position = new BABYLON.Vector3(0, 0, zPos);
+
+            const roadMat = new BABYLON.StandardMaterial('roadMat', scene);
+            // Safe zones are slightly different color (more green)
+            roadMat.diffuseColor = isSafeZone ? 
+                new BABYLON.Color3(0.2, 0.45, 0.2) : 
+                new BABYLON.Color3(0.2, 0.2, 0.2);
+            chunk.material = roadMat;
+            chunk.isSafeZone = isSafeZone;
+
+            // Add safe zone markers
+            if (isSafeZone) {
+                for (let side of [-1, 1]) {
+                    const sign = BABYLON.MeshBuilder.CreateBox('safeSign', {
+                        width: 3,
+                        height: 2,
+                        depth: 0.2
+                    }, scene);
+                    sign.position = new BABYLON.Vector3(
+                        side * (NUM_LANES * LANE_WIDTH / 2 + 2),
+                        1.5,
+                        zPos
+                    );
+                    const signMat = new BABYLON.StandardMaterial('safeSignMat', scene);
+                    signMat.diffuseColor = new BABYLON.Color3(0.2, 1, 0.2);
+                    signMat.emissiveColor = new BABYLON.Color3(0.1, 0.5, 0.1);
+                    sign.material = signMat;
+                    sign.parent = chunk;
+                    
+                    safeZoneMarkers.push(sign);
+                }
+                
+                // Add sparkle particles at safe zone entrance
+                for (let i = 0; i < 5; i++) {
+                    const sparkle = BABYLON.MeshBuilder.CreateSphere('sparkle', { diameter: 0.3 }, scene);
+                    sparkle.position = new BABYLON.Vector3(
+                        (Math.random() - 0.5) * NUM_LANES * LANE_WIDTH,
+                        0.5,
+                        zPos - 8 + Math.random() * 2
+                    );
+                    const sparkleMat = new BABYLON.StandardMaterial('sparkleMat', scene);
+                    sparkleMat.emissiveColor = new BABYLON.Color3(0.5, 1, 0.5);
+                    sparkle.material = sparkleMat;
+                    sparkle.parent = chunk;
+                }
+            }
+
+            // Add grass sidewalks on both sides (wider)
+            const grassWidth = 15;
+            for (let side of [-1, 1]) {
+                const grass = BABYLON.MeshBuilder.CreateGround('grass', {
+                    width: grassWidth,
+                    height: 20
+                }, scene);
+                grass.position = new BABYLON.Vector3(
+                    side * (NUM_LANES * LANE_WIDTH / 2 + grassWidth / 2),
+                    0.01,
+                    zPos
+                );
+                const grassMat = new BABYLON.StandardMaterial('grassMat', scene);
+                grassMat.diffuseColor = new BABYLON.Color3(0.3, 0.75, 0.3);
+                grassMat.specularColor = new BABYLON.Color3(0.1, 0.2, 0.1);
+                grass.material = grassMat;
+                grass.parent = chunk;
+
+                // Add more decorative objects on grass
+                const numObjects = 2 + Math.floor(Math.random() * 3);
+                for (let j = 0; j < numObjects; j++) {
+                    const xOffset = side * (NUM_LANES * LANE_WIDTH / 2 + 2 + Math.random() * 10);
+                    const zOffset = zPos + (Math.random() - 0.5) * 18;
+                    createDecorativeObject(xOffset, zOffset, chunk);
+                }
+            }
+
+            // Lane dividers
+            for (let i = 1; i < NUM_LANES; i++) {
+                const divider = BABYLON.MeshBuilder.CreateBox('divider', {
+                    width: 0.2,
+                    height: 0.1,
+                    depth: 20
+                }, scene);
+                divider.position = new BABYLON.Vector3(
+                    -NUM_LANES * LANE_WIDTH / 2 + i * LANE_WIDTH,
+                    0.05,
+                    zPos
+                );
+                const dividerMat = new BABYLON.StandardMaterial('dividerMat', scene);
+                dividerMat.diffuseColor = new BABYLON.Color3(1, 1, 0);
+                dividerMat.emissiveColor = new BABYLON.Color3(0.3, 0.3, 0);
+                divider.material = dividerMat;
+                divider.parent = chunk;
+            }
+
+            roadChunks.push(chunk);
+        }
+
+        // Create decorative objects (trees, signs, cones, buildings, bushes, rocks, etc.)
+        function createDecorativeObject(x, z, parent) {
+            const type = Math.floor(Math.random() * 7);
+            let obj;
+
+            if (type === 0) {
+                // Tree
+                const trunk = BABYLON.MeshBuilder.CreateCylinder('trunk', {
+                    height: 2,
+                    diameter: 0.4
+                }, scene);
+                trunk.position = new BABYLON.Vector3(x, 1, z);
+                const trunkMat = new BABYLON.StandardMaterial('trunkMat', scene);
+                trunkMat.diffuseColor = new BABYLON.Color3(0.4, 0.2, 0.1);
+                trunk.material = trunkMat;
+                trunk.parent = parent;
+
+                const leaves = BABYLON.MeshBuilder.CreateSphere('leaves', {
+                    diameter: 2
+                }, scene);
+                leaves.position = new BABYLON.Vector3(x, 2.5, z);
+                const leavesMat = new BABYLON.StandardMaterial('leavesMat', scene);
+                leavesMat.diffuseColor = new BABYLON.Color3(0.1, 0.5, 0.1);
+                leaves.material = leavesMat;
+                leaves.parent = parent;
+                
+                // Store for animation
+                animatedDecorations.push({
+                    mesh: trunk,
+                    type: 'tree',
+                    baseRotation: 0,
+                    swayOffset: Math.random() * Math.PI * 2
+                });
+            } else if (type === 1) {
+                // Traffic cone
+                obj = BABYLON.MeshBuilder.CreateCylinder('cone', {
+                    height: 1,
+                    diameterTop: 0.1,
+                    diameterBottom: 0.5
+                }, scene);
+                obj.position = new BABYLON.Vector3(x, 0.5, z);
+                const coneMat = new BABYLON.StandardMaterial('coneMat', scene);
+                coneMat.diffuseColor = new BABYLON.Color3(1, 0.4, 0);
+                coneMat.emissiveColor = new BABYLON.Color3(0.3, 0.1, 0);
+                obj.material = coneMat;
+                obj.parent = parent;
+            } else if (type === 2) {
+                // Sign post
+                obj = BABYLON.MeshBuilder.CreateBox('sign', {
+                    width: 1.5,
+                    height: 1.5,
+                    depth: 0.1
+                }, scene);
+                obj.position = new BABYLON.Vector3(x, 2, z);
+                const signMat = new BABYLON.StandardMaterial('signMat', scene);
+                signMat.diffuseColor = new BABYLON.Color3(0.9, 0.9, 0.1);
+                signMat.emissiveColor = new BABYLON.Color3(0.2, 0.2, 0);
+                obj.material = signMat;
+                obj.parent = parent;
+
+                const post = BABYLON.MeshBuilder.CreateCylinder('post', {
+                    height: 2,
+                    diameter: 0.2
+                }, scene);
+                post.position = new BABYLON.Vector3(x, 1, z);
+                const postMat = new BABYLON.StandardMaterial('postMat', scene);
+                postMat.diffuseColor = new BABYLON.Color3(0.3, 0.3, 0.3);
+                post.material = postMat;
+                post.parent = parent;
+            } else if (type === 3) {
+                // Simple building
+                obj = BABYLON.MeshBuilder.CreateBox('building', {
+                    width: 3,
+                    height: 4 + Math.random() * 3,
+                    depth: 3
+                }, scene);
+                obj.position = new BABYLON.Vector3(x, obj.scaling.y * 2, z);
+                const buildingMat = new BABYLON.StandardMaterial('buildingMat', scene);
+                const colors = [
+                    new BABYLON.Color3(0.6, 0.6, 0.7),
+                    new BABYLON.Color3(0.7, 0.5, 0.5),
+                    new BABYLON.Color3(0.5, 0.6, 0.7)
+                ];
+                buildingMat.diffuseColor = colors[Math.floor(Math.random() * colors.length)];
+                obj.material = buildingMat;
+                obj.parent = parent;
+            } else if (type === 4) {
+                // Bush
+                obj = BABYLON.MeshBuilder.CreateSphere('bush', {
+                    diameter: 1 + Math.random() * 0.5
+                }, scene);
+                obj.position = new BABYLON.Vector3(x, 0.5, z);
+                obj.scaling.y = 0.7;
+                const bushMat = new BABYLON.StandardMaterial('bushMat', scene);
+                bushMat.diffuseColor = new BABYLON.Color3(0.15, 0.55, 0.15);
+                obj.material = bushMat;
+                obj.parent = parent;
+            } else if (type === 5) {
+                // Rock
+                obj = BABYLON.MeshBuilder.CreateSphere('rock', {
+                    diameter: 0.8 + Math.random() * 0.6
+                }, scene);
+                obj.position = new BABYLON.Vector3(x, 0.3, z);
+                obj.scaling.y = 0.6;
+                const rockMat = new BABYLON.StandardMaterial('rockMat', scene);
+                rockMat.diffuseColor = new BABYLON.Color3(0.5, 0.5, 0.5);
+                obj.material = rockMat;
+                obj.parent = parent;
+            } else {
+                // Flower patch (small colorful spheres)
+                for (let i = 0; i < 3; i++) {
+                    const flower = BABYLON.MeshBuilder.CreateSphere('flower', {
+                        diameter: 0.3
+                    }, scene);
+                    flower.position = new BABYLON.Vector3(
+                        x + (Math.random() - 0.5) * 0.5,
+                        0.15,
+                        z + (Math.random() - 0.5) * 0.5
+                    );
+                    const flowerMat = new BABYLON.StandardMaterial('flowerMat', scene);
+                    const flowerColors = [
+                        new BABYLON.Color3(1, 0.2, 0.4),
+                        new BABYLON.Color3(1, 1, 0.2),
+                        new BABYLON.Color3(0.8, 0.2, 1),
+                        new BABYLON.Color3(1, 0.5, 0)
+                    ];
+                    flowerMat.diffuseColor = flowerColors[Math.floor(Math.random() * flowerColors.length)];
+                    flowerMat.emissiveColor = flowerMat.diffuseColor.scale(0.3);
+                    flower.material = flowerMat;
+                    flower.parent = parent;
+                    
+                    // Store for animation
+                    animatedDecorations.push({
+                        mesh: flower,
+                        type: 'flower',
+                        baseY: flower.position.y,
+                        bobOffset: Math.random() * Math.PI * 2
+                    });
+                }
+            }
+        }
+
+        function setupLanes() {
+            for (let i = 0; i < NUM_LANES; i++) {
+                const laneX = -NUM_LANES * LANE_WIDTH / 2 + i * LANE_WIDTH + LANE_WIDTH / 2;
+                const direction = i % 2 === 0 ? 1 : -1;
+                lanes.push({
+                    x: laneX,
+                    direction: direction,
+                    timer: Math.random() * SPAWN_INTERVAL_BASE
+                });
+            }
+        }
+
+        function setupInput() {
+            window.addEventListener('keydown', (e) => {
+                // Restart on spacebar when game over
+                if (e.key === ' ' && gameState === 'gameOver') {
+                    restartGame();
+                    return;
+                }
+
+                // Pause on ESC
+                if (e.key === 'Escape') {
+                    togglePause();
+                    return;
+                }
+
+                if (isPaused) return;
+
+                if (e.key === 'w' || e.key === 'W' || e.key === 'ArrowUp') keys.forward = true;
+                if (e.key === 's' || e.key === 'S' || e.key === 'ArrowDown') keys.backward = true;
+                if (e.key === 'a' || e.key === 'A' || e.key === 'ArrowLeft') keys.left = true;
+                if (e.key === 'd' || e.key === 'D' || e.key === 'ArrowRight') keys.right = true;
+                if (e.key === ' ' && isGrounded && gameState === 'playing') {
+                    playerVelocityY = JUMP_FORCE;
+                    isGrounded = false;
+                }
+            });
+
+            window.addEventListener('keyup', (e) => {
+                if (e.key === 'w' || e.key === 'W' || e.key === 'ArrowUp') keys.forward = false;
+                if (e.key === 's' || e.key === 'S' || e.key === 'ArrowDown') keys.backward = false;
+                if (e.key === 'a' || e.key === 'A' || e.key === 'ArrowLeft') keys.left = false;
+                if (e.key === 'd' || e.key === 'D' || e.key === 'ArrowRight') keys.right = false;
+            });
+
+            document.getElementById('restartBtn').addEventListener('click', restartGame);
+
+            // Mobile controls
+            const setupMobileBtn = (id, action) => {
+                const btn = document.getElementById(id);
+                btn.addEventListener('touchstart', (e) => {
+                    e.preventDefault();
+                    action(true);
+                });
+                btn.addEventListener('touchend', (e) => {
+                    e.preventDefault();
+                    action(false);
+                });
+            };
+
+            setupMobileBtn('leftBtn', (pressed) => keys.left = pressed);
+            setupMobileBtn('rightBtn', (pressed) => keys.right = pressed);
+            setupMobileBtn('upBtn', (pressed) => keys.forward = pressed);
+            setupMobileBtn('jumpBtn', (pressed) => {
+                if (pressed && isGrounded && gameState === 'playing' && !isPaused) {
+                    playerVelocityY = JUMP_FORCE;
+                    isGrounded = false;
+                }
+            });
+        }
+
+        function updatePlayer() {
+            const deltaTime = engine.getDeltaTime() / 1000;
+
+            player.position.z += PLAYER_SPEED * deltaTime;
+
+            if (keys.left) {
+                player.position.x -= STRAFE_SPEED * deltaTime;
+            }
+            if (keys.right) {
+                player.position.x += STRAFE_SPEED * deltaTime;
+            }
+
+            const minX = -NUM_LANES * LANE_WIDTH / 2 + 0.5;
+            const maxX = NUM_LANES * LANE_WIDTH / 2 - 0.5;
+            player.position.x = Math.max(minX, Math.min(maxX, player.position.x));
+
+            playerVelocityY -= GRAVITY * deltaTime;
+            player.position.y += playerVelocityY * deltaTime;
+
+            if (player.position.y <= 1) {
+                player.position.y = 1;
+                playerVelocityY = 0;
+                isGrounded = true;
+            }
+        }
+
+        function spawnVehicles() {
+            const deltaTime = engine.getDeltaTime() / 1000;
+
+            // Check if player is in a safe zone
+            let inSafeZone = false;
+            for (let chunk of roadChunks) {
+                if (chunk.isSafeZone && 
+                    Math.abs(player.position.z - chunk.position.z) < 15) {
+                    inSafeZone = true;
+                    break;
+                }
+            }
+
+            lanes.forEach((lane, index) => {
+                lane.timer -= deltaTime;
+                if (lane.timer <= 0 && !inSafeZone) {
+                    createVehicle(lane);
+                    const spawnInterval = SPAWN_INTERVAL_BASE / difficulty;
+                    lane.timer = spawnInterval + Math.random() * spawnInterval;
+                }
+            });
+        }
+
+        function createVehicle(lane) {
+            const rand = Math.random();
+            let vehicleType, size, vehicle, isSpecial = false;
+            
+            // 10% chance for special vehicle
+            if (rand < 0.05) {
+                vehicleType = 3; // Police
+                isSpecial = true;
+                size = { width: 1.8, height: 1.2, depth: 3 };
+            } else if (rand < 0.1) {
+                vehicleType = 4; // Ambulance
+                isSpecial = true;
+                size = { width: 2, height: 2, depth: 4 };
+            } else if (rand < 0.4) {
+                vehicleType = 0; // Small car
+                size = { width: 1.5, height: 1, depth: 2.5 };
+            } else if (rand < 0.7) {
+                vehicleType = 1; // Truck
+                size = { width: 2, height: 2, depth: 4 };
+            } else {
+                vehicleType = 2; // Bus
+                size = { width: 2.5, height: 2.5, depth: 6 };
+            }
+
+            vehicle = BABYLON.MeshBuilder.CreateBox('vehicle', size, scene);
+            
+            const startX = lane.direction > 0 ? -30 : 30;
+            vehicle.position = new BABYLON.Vector3(
+                startX,
+                size.height / 2,
+                player.position.z + 20 + Math.random() * 30
+            );
+
+            const vehicleMat = new BABYLON.StandardMaterial('vehicleMat', scene);
+            
+            if (vehicleType === 3) {
+                // Police car - blue with flashing lights
+                vehicleMat.diffuseColor = new BABYLON.Color3(0.1, 0.1, 0.8);
+                vehicleMat.emissiveColor = new BABYLON.Color3(0.2, 0.2, 1);
+            } else if (vehicleType === 4) {
+                // Ambulance - white with red cross
+                vehicleMat.diffuseColor = new BABYLON.Color3(0.9, 0.9, 0.9);
+                vehicleMat.emissiveColor = new BABYLON.Color3(1, 0.2, 0.2);
+            } else {
+                const colors = [
+                    new BABYLON.Color3(1, 0.2, 0.2),
+                    new BABYLON.Color3(0.2, 0.5, 1),
+                    new BABYLON.Color3(1, 1, 0.2),
+                    new BABYLON.Color3(0.5, 0.2, 1),
+                    new BABYLON.Color3(0.2, 1, 0.5)
+                ];
+                vehicleMat.diffuseColor = colors[Math.floor(Math.random() * colors.length)];
+                vehicleMat.emissiveColor = vehicleMat.diffuseColor.scale(0.2);
+            }
+            vehicle.material = vehicleMat;
+            
+            // Add headlights/taillights
+            const lightColor = lane.direction > 0 ? 
+                new BABYLON.Color3(1, 1, 0.8) : // Headlights (white)
+                new BABYLON.Color3(1, 0.1, 0.1);  // Taillights (red)
+            
+            const light1 = BABYLON.MeshBuilder.CreateSphere('light', { diameter: 0.3 }, scene);
+            light1.position = new BABYLON.Vector3(
+                size.width / 3,
+                size.height / 3,
+                lane.direction > 0 ? size.depth / 2 : -size.depth / 2
+            );
+            const lightMat = new BABYLON.StandardMaterial('lightMat', scene);
+            lightMat.emissiveColor = lightColor;
+            light1.material = lightMat;
+            light1.parent = vehicle;
+
+            // Adjust speed based on vehicle type
+            let speedMultiplier = 1.0;
+            if (vehicleType === 2) speedMultiplier = 0.7; // Buses slower
+            if (vehicleType === 1) speedMultiplier = 0.85; // Trucks slower
+            if (isSpecial) speedMultiplier = 1.3; // Special vehicles faster
+            
+            const speedVariation = 0.8 + Math.random() * 0.4;
+            const speed = VEHICLE_SPEED_BASE * difficulty * speedVariation * speedMultiplier;
+
+            vehicles.push({
+                mesh: vehicle,
+                velocity: lane.direction * speed,
+                wobbleOffset: Math.random() * Math.PI * 2,
+                laneX: lane.x,
+                type: vehicleType,
+                isSpecial: isSpecial
+            });
+        }
+
+        function updateVehicles() {
+            const deltaTime = engine.getDeltaTime() / 1000;
+            const time = performance.now() / 1000;
+
+            for (let i = vehicles.length - 1; i >= 0; i--) {
+                const vehicle = vehicles[i];
+                
+                vehicle.mesh.position.x += vehicle.velocity * deltaTime;
+                
+                const wobble = Math.sin(time * 2 + vehicle.wobbleOffset) * 0.3;
+                vehicle.mesh.position.z = vehicle.mesh.position.z + wobble * deltaTime;
+                
+                // Add rotation wobble
+                vehicle.mesh.rotation.z = Math.sin(time * 3 + vehicle.wobbleOffset) * 0.02;
+                vehicle.mesh.rotation.y = Math.sin(time * 1.5 + vehicle.wobbleOffset) * 0.01;
+
+                if (Math.abs(vehicle.mesh.position.x) > 40 || 
+                    vehicle.mesh.position.z < player.position.z - 30) {
+                    vehicle.mesh.dispose();
+                    vehicles.splice(i, 1);
+                }
+            }
+        }
+
+        // Collectibles system (coins/stars)
+        let collectibleTimer = 0;
+        const COLLECTIBLE_SPAWN_INTERVAL = 3;
+
+        function spawnCollectibles() {
+            const deltaTime = engine.getDeltaTime() / 1000;
+            collectibleTimer -= deltaTime;
+
+            if (collectibleTimer <= 0) {
+                // Spawn in a safe spot (between lanes or on grass edge)
+                const laneIndex = Math.floor(Math.random() * (NUM_LANES + 1));
+                let x;
+                if (laneIndex === NUM_LANES) {
+                    // On grass edge
+                    x = (Math.random() > 0.5 ? 1 : -1) * (NUM_LANES * LANE_WIDTH / 2 - 1);
+                } else {
+                    // Between lanes
+                    x = -NUM_LANES * LANE_WIDTH / 2 + laneIndex * LANE_WIDTH + LANE_WIDTH / 2;
+                }
+
+                const collectible = BABYLON.MeshBuilder.CreateTorus('collectible', {
+                    diameter: 1,
+                    thickness: 0.3
+                }, scene);
+                collectible.position = new BABYLON.Vector3(
+                    x,
+                    1,
+                    player.position.z + 30 + Math.random() * 20
+                );
+
+                const collectibleMat = new BABYLON.StandardMaterial('collectibleMat', scene);
+                collectibleMat.diffuseColor = new BABYLON.Color3(1, 0.84, 0);
+                collectibleMat.emissiveColor = new BABYLON.Color3(0.5, 0.42, 0);
+                collectible.material = collectibleMat;
+
+                collectibles.push({
+                    mesh: collectible,
+                    rotationSpeed: 2 + Math.random() * 2
+                });
+
+                collectibleTimer = COLLECTIBLE_SPAWN_INTERVAL / difficulty;
+            }
+        }
+
+        function updateCollectibles() {
+            const deltaTime = engine.getDeltaTime() / 1000;
+
+            for (let i = collectibles.length - 1; i >= 0; i--) {
+                const collectible = collectibles[i];
+                
+                // Rotate for visual appeal
+                collectible.mesh.rotation.y += collectible.rotationSpeed * deltaTime;
+                collectible.mesh.position.y = 1 + Math.sin(performance.now() / 500 + i) * 0.3;
+
+                // Remove if behind player
+                if (collectible.mesh.position.z < player.position.z - 20) {
+                    collectible.mesh.dispose();
+                    collectibles.splice(i, 1);
+                }
+            }
+        }
+
+        function checkCollectiblePickup() {
+            const currentTime = performance.now() / 1000;
+            
+            for (let i = collectibles.length - 1; i >= 0; i--) {
+                const collectible = collectibles[i];
+                const distance = BABYLON.Vector3.Distance(player.position, collectible.mesh.position);
+                
+                if (distance < 1.5) {
+                    // Combo system
+                    if (currentTime - lastCoinTime < 3) {
+                        coinCombo++;
+                    } else {
+                        coinCombo = 1;
+                    }
+                    lastCoinTime = currentTime;
+                    
+                    // Score with combo bonus
+                    const bonusPoints = coinCombo > 1 ? coinCombo * 5 : 0;
+                    const totalPoints = 10 + bonusPoints;
+                    score += totalPoints;
+                    
+                    // Update combo display
+                    if (coinCombo > 1) {
+                        document.getElementById('comboCounter').textContent = `COMBO x${coinCombo}!`;
+                        document.getElementById('comboCounter').style.display = 'block';
+                    }
+                    
+                    // Show floating text
+                    const screenPos = BABYLON.Vector3.Project(
+                        collectible.mesh.position,
+                        BABYLON.Matrix.Identity(),
+                        scene.getTransformMatrix(),
+                        camera.viewport.toGlobal(engine.getRenderWidth(), engine.getRenderHeight())
+                    );
+                    createFloatingText(`+${totalPoints}`, screenPos.x, screenPos.y);
+                    
+                    // Play sound
+                    playSound('coin');
+                    
+                    // Create particle effect
+                    createCoinParticles(collectible.mesh.position);
+                    
+                    collectible.mesh.dispose();
+                    collectibles.splice(i, 1);
+                }
+            }
+        }
+
+        function updateRoad() {
+            roadChunks.forEach((chunk, index) => {
+                if (chunk.position.z < player.position.z - 40) {
+                    const maxZ = Math.max(...roadChunks.map(c => c.position.z));
+                    chunk.position.z = maxZ + 20;
+                }
+            });
+        }
+
+        function checkCollisions() {
+            vehicles.forEach(vehicle => {
+                const distance = BABYLON.Vector3.Distance(player.position, vehicle.mesh.position);
+                if (distance < 2 && !deathSlowMo) {
+                    // Trigger slow motion
+                    deathSlowMo = true;
+                    timeScale = 0.3;
+                    cameraShake = 0.5;
+                    
+                    // Play crash sound
+                    playSound('crash');
+                    
+                    // Create crash particles
+                    createCrashParticles(player.position);
+                    
+                    // Game over after slow-mo delay
+                    setTimeout(() => {
+                        timeScale = 1.0;
+                        deathSlowMo = false;
+                        gameOver();
+                    }, 500);
+                }
+            });
+        }
+
+        // Camera shake effect
+        function updateCameraShake() {
+            if (cameraShake > 0) {
+                const shakeAmount = cameraShake * 0.5;
+                camera.heightOffset = 6 + (Math.random() - 0.5) * shakeAmount;
+                camera.radius = 15 + (Math.random() - 0.5) * shakeAmount;
+                cameraShake -= engine.getDeltaTime() / 1000;
+            } else {
+                // Reset to normal
+                camera.heightOffset = 6;
+                camera.radius = 15;
+            }
+        }
+
+        // Particle effects
+        function createCoinParticles(position) {
+            // Limit total particles for performance
+            if (particleEmitters.length > 50) return;
+            
+            for (let i = 0; i < 8; i++) {
+                const particle = BABYLON.MeshBuilder.CreateSphere('particle', { diameter: 0.2 }, scene);
+                particle.position = position.clone();
+                const particleMat = new BABYLON.StandardMaterial('particleMat', scene);
+                particleMat.emissiveColor = new BABYLON.Color3(1, 0.84, 0);
+                particle.material = particleMat;
+                
+                const velocity = new BABYLON.Vector3(
+                    (Math.random() - 0.5) * 5,
+                    Math.random() * 5 + 2,
+                    (Math.random() - 0.5) * 5
+                );
+                
+                particleEmitters.push({
+                    mesh: particle,
+                    velocity: velocity,
+                    lifetime: 0.5
+                });
+            }
+        }
+
+        function createCrashParticles(position) {
+            for (let i = 0; i < 15; i++) {
+                const particle = BABYLON.MeshBuilder.CreateBox('particle', { size: 0.3 }, scene);
+                particle.position = position.clone();
+                const particleMat = new BABYLON.StandardMaterial('particleMat', scene);
+                particleMat.emissiveColor = new BABYLON.Color3(1, 0.3, 0);
+                particle.material = particleMat;
+                
+                const velocity = new BABYLON.Vector3(
+                    (Math.random() - 0.5) * 8,
+                    Math.random() * 6 + 3,
+                    (Math.random() - 0.5) * 8
+                );
+                
+                particleEmitters.push({
+                    mesh: particle,
+                    velocity: velocity,
+                    lifetime: 1.0
+                });
+            }
+        }
+
+        function updateParticles() {
+            const deltaTime = engine.getDeltaTime() / 1000;
+            
+            for (let i = particleEmitters.length - 1; i >= 0; i--) {
+                const p = particleEmitters[i];
+                p.velocity.y -= 15 * deltaTime;
+                p.mesh.position.addInPlace(p.velocity.scale(deltaTime));
+                p.lifetime -= deltaTime;
+                
+                if (p.lifetime <= 0) {
+                    p.mesh.dispose();
+                    particleEmitters.splice(i, 1);
+                }
+            }
+        }
+
+        // Animate decorations
+        function updateAnimatedDecorations() {
+            const time = performance.now() / 1000;
+            
+            // Cleanup decorations far behind player (performance optimization)
+            for (let i = animatedDecorations.length - 1; i >= 0; i--) {
+                const deco = animatedDecorations[i];
+                if (deco.mesh.position.z < player.position.z - 60) {
+                    animatedDecorations.splice(i, 1);
+                    continue;
+                }
+                
+                if (deco.type === 'tree') {
+                    deco.mesh.rotation.z = Math.sin(time + deco.swayOffset) * 0.05;
+                } else if (deco.type === 'flower') {
+                    deco.mesh.position.y = deco.baseY + Math.sin(time * 2 + deco.bobOffset) * 0.1;
+                }
+            }
+            
+            // Animate clouds
+            const deltaTime = engine.getDeltaTime() / 1000;
+            clouds.forEach(cloud => {
+                cloud.mesh.position.x += cloud.speed * deltaTime;
+                if (cloud.mesh.position.x > 100) {
+                    cloud.mesh.position.x = -100;
+                }
+            });
+            
+            updateParticles();
+        }
+
+        // Day/Night cycle
+        function updateDayNightCycle() {
+            const cycleProgress = (score % 300) / 300;
+            const brightness = 0.5 + Math.sin(cycleProgress * Math.PI * 2) * 0.3;
+            
+            scene.clearColor = new BABYLON.Color3(
+                0.3 + brightness * 0.2,
+                0.5 + brightness * 0.2,
+                0.7 + brightness * 0.25
+            );
+            scene.fogColor = scene.clearColor;
+        }
+
+        // Check for milestones
+        let lastMilestone = 0;
+        function checkMilestones() {
+            if (score >= 50 && lastMilestone < 50) {
+                showMilestone('SPEED BOOST!');
+                screenFlash();
+                lastMilestone = 50;
+            } else if (score >= 100 && lastMilestone < 100) {
+                showMilestone('100 POINTS!');
+                screenFlash();
+                lastMilestone = 100;
+            } else if (score >= 200 && lastMilestone < 200) {
+                showMilestone('AMAZING!');
+                screenFlash();
+                lastMilestone = 200;
+            } else if (score >= 300 && lastMilestone < 300) {
+                showMilestone('UNSTOPPABLE!');
+                screenFlash();
+                lastMilestone = 300;
+            }
+        }
+
+        // Smooth score counting
+        function updateSmoothScore() {
+            if (displayedScore < score) {
+                displayedScore += Math.ceil((score - displayedScore) * 0.1);
+                if (displayedScore > score) displayedScore = score;
+                document.getElementById('score').textContent = displayedScore;
+            }
+        }
+
+        // Update combo timer
+        function updateComboTimer() {
+            const currentTime = performance.now() / 1000;
+            if (currentTime - lastCoinTime > 3 && coinCombo > 0) {
+                coinCombo = 0;
+                document.getElementById('comboCounter').style.display = 'none';
+            }
+        }
+
+        function updateScore() {
+            score = Math.floor(player.position.z / 2);
+            document.getElementById('score').textContent = score;
+        }
+
+        function updateDifficulty() {
+            difficulty = 1 + Math.floor(score / 100) * 0.15;
+        }
+
+        function gameOver() {
+            gameState = 'gameOver';
+            saveBestScore();
+            document.getElementById('finalScore').textContent = score;
+            document.getElementById('bestScoreGameOver').textContent = bestScore;
+            document.getElementById('gameOver').style.display = 'block';
+            document.getElementById('instructions').style.display = 'none';
+            document.getElementById('comboCounter').style.display = 'none';
+        }
+
+        function restartGame() {
+            gameState = 'playing';
+            score = 0;
+            displayedScore = 0;
+            difficulty = 1;
+            coinCombo = 0;
+            lastCoinTime = 0;
+            lastMilestone = 0;
+            deathSlowMo = false;
+            timeScale = 1.0;
+            isPaused = false;
+            isNewBest = false;
+
+            player.position = new BABYLON.Vector3(0, 1, 0);
+            playerVelocityY = 0;
+            isGrounded = true;
+
+            vehicles.forEach(v => v.mesh.dispose());
+            vehicles = [];
+
+            collectibles.forEach(c => c.mesh.dispose());
+            collectibles = [];
+            collectibleTimer = 0;
+
+            particleEmitters.forEach(p => p.mesh.dispose());
+            particleEmitters = [];
+
+            // Reset road chunks to starting positions
+            roadChunks.forEach((chunk, index) => {
+                chunk.position.z = (index - 2) * 20;
+            });
+
+            lanes.forEach(lane => {
+                lane.timer = Math.random() * SPAWN_INTERVAL_BASE;
+            });
+
+            document.getElementById('gameOver').style.display = 'none';
+            document.getElementById('pauseMenu').style.display = 'none';
+            document.getElementById('instructions').style.display = 'block';
+            document.getElementById('score').textContent = '0';
+            document.getElementById('comboCounter').style.display = 'none';
+        }
+
+        createScene();
+
+        engine.runRenderLoop(() => {
+            scene.render();
+        });
+
+        window.addEventListener('resize', () => {
+            engine.resize();
+        });
+    </script>
+</body>
+</html>
